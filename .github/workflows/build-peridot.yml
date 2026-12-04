@@ -33,10 +33,11 @@ jobs:
           git clone --depth=1 -b ${{ inputs.kernel_branch }} ${{ env.KERNEL_REPO }} kernel
           mkdir -p clang
           curl -LSs ${{ env.CLANG_URL }} | tar -xz -C clang
-      - name: Integrate KernelSU-Next
+          
+            - name: Integrate KernelSU (Official)
         working-directory: kernel
         run: |
-          curl -LSsf "https://raw.githubusercontent.com/KernelSU-Next/KernelSU-Next/next/kernel/setup.sh" | bash -s next
+          curl -LSsf "https://raw.githubusercontent.com/tiann/KernelSU/main/kernel/setup.sh" | bash -
 
       - name: Apply SuSFS Patches
         run: |
