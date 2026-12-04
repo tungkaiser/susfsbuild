@@ -33,11 +33,10 @@ jobs:
           git clone --depth=1 -b ${{ inputs.kernel_branch }} ${{ env.KERNEL_REPO }} kernel
           mkdir -p clang
           curl -LSs ${{ env.CLANG_URL }} | tar -xz -C clang
-
-      - name: Integrate KernelSU-Next (SuSFS branch)
+      - name: Integrate KernelSU-Next
         working-directory: kernel
         run: |
-          curl -LSs "https://raw.githubusercontent.com/rifsxd/KernelSU-Next/next-susfs/kernel/setup.sh" | bash -s next-susfs
+          curl -LSsf "https://raw.githubusercontent.com/KernelSU-Next/KernelSU-Next/next/kernel/setup.sh" | bash -s next
 
       - name: Apply SuSFS Patches
         run: |
@@ -45,12 +44,22 @@ jobs:
           cp susfs4ksu/kernel_patches/fs/* kernel/fs/
           cp susfs4ksu/kernel_patches/include/linux/* kernel/include/linux/
           cp susfs4ksu/kernel_patches/50_add_susfs_in_gki-android14-6.1.patch kernel/
+          if [ -f susfs4ksu/kernel_patches/KernelSU/10_enable_susfs_for_ksu.patch ]; then
+            KSU_DIR=$( [ -d kernel/KernelSU-Next ] && echo "kernel/KernelSU-Next" || echo "kernel/KernelSU" )
+            cp susfs4ksu/kernel_patches/KernelSU/10_enable_susfs_for_ksu.patch "$KSU_DIR/"
+            (cd "$KSU_DIR" && patch -p1 --forward --fuzz=3 < 10_enable_susfs_for_ksu.patch) || {
+              echo "=== LOI PATCH KSU (.rej) ==="
+              find "$KSU_DIR" -name "*.rej" -exec head -n 50 {} +
+              exit 1
+            }
+          fi
           cd kernel
           patch -p1 --forward --fuzz=3 < 50_add_susfs_in_gki-android14-6.1.patch || {
             echo "=== DANH SACH FILE XUNG DOT (.rej) ==="
             find . -name "*.rej" -exec head -n 50 {} +
             exit 1
           }
+
 
       - name: Configure Defconfig
         working-directory: kernel
